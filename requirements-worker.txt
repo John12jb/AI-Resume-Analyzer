@@ -1,0 +1,15 @@
+# ── Worker-only dependencies ──────────────────────────────────────────────────
+# These are NOT installed on Vercel. They are only needed when running
+# Celery workers locally or in Docker.
+#
+# Install for local dev:   pip install -r requirements.txt -r requirements-worker.txt
+# Install in Docker:       same as above, or copy both files into the image
+#
+# celery/kombu version coupling rule:
+#   Always check celery's setup.cfg for the exact kombu lower-bound before
+#   pinning. The pattern is: kombu pin must satisfy celery's `kombu>=X,<Y`.
+#   celery==5.3.x requires kombu>=5.3.4,<6.0
+#   kombu 5.3.7 is the highest stable patch in that range.
+-r requirements.txt
+celery==5.3.6
+kombu==5.3.7

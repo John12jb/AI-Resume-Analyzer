@@ -1,0 +1,26 @@
+# ── AI Resume Analyzer — Static Frontend ─────────────────────────────────────
+# Serves public/index.html via nginx.
+# Replaces the old Streamlit container (frontend/streamlit_app.py was removed).
+FROM nginx:alpine
+
+# Copy the single-page app
+COPY public/index.html /usr/share/nginx/html/index.html
+
+# nginx config: serve index.html for all routes (SPA fallback)
+RUN printf 'server {\n\
+    listen 80;\n\
+    root /usr/share/nginx/html;\n\
+    index index.html;\n\
+    location / {\n\
+        try_files $uri $uri/ /index.html;\n\
+    }\n\
+    # Proxy /auth, /resumes, /jobs, /analysis, /health to FastAPI\n\
+    location ~ ^/(auth|resumes|jobs|analysis|health|docs|redoc|openapi.json) {\n\
+        proxy_pass http://api:8000;\n\
+        proxy_set_header Host $host;\n\
+        proxy_set_header X-Real-IP $remote_addr;\n\
+        proxy_read_timeout 120s;\n\
+    }\n\
+}\n' > /etc/nginx/conf.d/default.conf
+
+EXPOSE 80

@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+<meta name="referrer" content="strict-origin-when-cross-origin"/>
+<title>AI Resume Analyzer</title>
+<style>
+/* System font stack — no external requests, faster load, better privacy */
+</style>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060a12;--surface:rgba(255,255,255,.025);--border:rgba(255,255,255,.07);
+  --text:#e2e8f0;--muted:#64748b;--dim:#334155;
+  --blue:#60a5fa;--indigo:#6366f1;--green:#34d399;--yellow:#fbbf24;--red:#f87171;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;--mono:'SF Mono','Fira Code','Cascadia Code',Consolas,monospace;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:#0f1621}::-webkit-scrollbar-thumb{background:#1e2a3a;border-radius:4px}
+
+/* ── Layout ── */
+#shell{display:flex;min-height:100vh}
+#sidebar{width:220px;background:rgba(10,14,22,.97);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;left:0;z-index:50;transform:translateX(0);transition:.25s}
+#main{margin-left:220px;flex:1;padding:40px 48px;max-width:1140px}
+@media(max-width:768px){#sidebar{transform:translateX(-100%)}#main{margin-left:0;padding:20px 16px}#hamburger{display:flex!important}}
+
+/* ── Sidebar ── */
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.logo-title{font-size:18px;font-weight:700;color:#f8fafc;letter-spacing:-.5px}
+.logo-title span{color:var(--blue)}
+.logo-sub{font-size:11px;color:var(--dim);margin-top:3px;font-family:var(--mono)}
+nav{padding:14px 12px;flex:1}
+.nav-btn{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;border:none;cursor:pointer;background:transparent;color:var(--muted);font-size:14px;font-family:var(--font);margin-bottom:4px;transition:all .15s;text-align:left;border-left:2px solid transparent}
+.nav-btn:hover{background:rgba(96,165,250,.07);color:var(--blue)}
+.nav-btn.active{background:rgba(96,165,250,.12);color:#93c5fd;font-weight:600;border-left-color:var(--blue)}
+.user-area{padding:14px 18px;border-top:1px solid var(--border)}
+.user-row{display:flex;align-items:center;gap:10px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0}
+.user-name{font-size:13px;font-weight:600;color:var(--text)}
+.user-email{font-size:11px;color:var(--muted)}
+.sign-out-btn{margin-top:10px;width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;font-family:var(--font);transition:.15s}
+.sign-out-btn:hover{border-color:rgba(248,113,113,.4);color:var(--red)}
+#hamburger{display:none;position:fixed;top:16px;left:16px;z-index:100;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px;cursor:pointer;align-items:center;justify-content:center}
+
+/* ── Auth page ── */
+
+
+
+
+
+
+
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:0 24px 72px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;border:none;background:transparent;cursor:pointer;font-size:13px;color:var(--muted);font-family:var(--font);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab.active{color:#93c5fd;font-weight:600;border-bottom-color:var(--blue)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* ── Form elements ── */
+.field{margin-bottom:16px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:7px}
+.input-wrap{position:relative}
+.input-wrap .icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.4;pointer-events:none}
+.field input,.field textarea{width:100%;padding:11px 13px 11px 38px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);border-radius:10px;color:var(--text);font-size:14px;font-family:var(--font);outline:none;transition:all .2s}
+.field textarea{padding-left:13px;resize:vertical;min-height:110px}
+.field input:focus,.field textarea:focus{background:rgba(96,165,250,.06);border-color:rgba(96,165,250,.5)}
+.field input.error,.field textarea.error{border-color:rgba(248,113,113,.6)}
+.field .err-msg{font-size:11px;color:var(--red);margin-top:5px}
+.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:14px;opacity:.4;color:#fff}
+
+/* ── Buttons ── */
+.btn{padding:12px 24px;border-radius:10px;border:none;font-size:14px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,#3b82f6,#6366f1);color:#fff;box-shadow:0 4px 20px rgba(99,102,241,.4)}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-primary:disabled{background:rgba(255,255,255,.07);color:var(--dim);box-shadow:none;cursor:not-allowed;transform:none}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{border-color:rgba(255,255,255,.15);color:var(--text)}
+.btn-full{width:100%;justify-content:center}
+.divider{display:flex;align-items:center;gap:12px;margin:16px 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.divider span{font-size:11px;color:var(--dim);letter-spacing:1px}
+.oauth-btn{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.025);color:#94a3b8;font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;font-family:var(--font);transition:.15s}
+.oauth-btn:hover{background:rgba(255,255,255,.05)}
+
+/* ── Alerts ── */
+.alert{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;line-height:1.5}
+.alert-info{background:rgba(96,165,250,.07);border:1px solid rgba(96,165,250,.18);color:#7dd3fc}
+.alert-success{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.2);color:#6ee7b7}
+.alert-error{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.22);color:#fca5a5}
+.alert-warn{background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.22);color:#fde68a}
+
+/* ── Page header ── */
+.page-header{margin-bottom:28px}
+.page-title{font-size:26px;font-weight:700;letter-spacing:-.5px;color:#f8fafc}
+.page-sub{color:var(--muted);font-size:14px;margin-top:5px}
+
+/* ── Grid / cards ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}}
+@media(max-width:600px){.grid-3,.grid-4{grid-template-columns:1fr}}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px}
+.stat-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-size:30px;font-weight:700;font-family:var(--mono)}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* ── Upload zone ── */
+.upload-zone{border:2px dashed rgba(255,255,255,.09);border-radius:12px;padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-zone:hover,.upload-zone.dragover{border-color:rgba(96,165,250,.5);background:rgba(96,165,250,.04)}
+.upload-zone.has-file{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.03)}
+.upload-icon{font-size:28px;margin-bottom:10px}
+.upload-text{font-size:14px;font-weight:500;color:#94a3b8}
+.upload-hint{font-size:12px;color:var(--dim);margin-top:4px}
+
+/* ── Score arc ── */
+.score-wrap{display:flex;align-items:center;gap:24px;margin-bottom:24px}
+.score-arc-container{flex-shrink:0}
+#score-arc-svg circle.track{fill:none;stroke:#1e2433;stroke-width:10}
+#score-arc-svg circle.fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .05s}
+
+/* ── Skill chips ── */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:4px 12px;border-radius:20px;font-size:12px;font-family:var(--mono)}
+.chip-red{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);color:#fca5a5}
+.chip-green{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.35);color:#6ee7b7}
+.chip-purple{background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.35);color:#a5b4fc}
+.chip-blue{background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.3);color:#93c5fd}
+
+/* ── Suggestions ── */
+.sugg-tabs{display:flex;border-bottom:1px solid var(--border);overflow-x:auto}
+.sugg-tab{padding:10px 14px;border:none;background:transparent;cursor:pointer;font-size:13px;color:var(--muted);white-space:nowrap;font-family:var(--font);border-bottom:2px solid transparent;margin-bottom:-1px}
+.sugg-tab.active{color:#93c5fd;font-weight:600;border-bottom-color:var(--blue)}
+.sugg-panel{display:none;padding:18px 0}.sugg-panel.active{display:block}
+.sugg-item{border-left:2px solid #6366f1;padding:10px 14px;background:rgba(99,102,241,.05);border-radius:0 8px 8px 0;margin-bottom:10px;font-size:13px;color:#94a3b8;line-height:1.6}
+
+/* ── History item ── */
+.history-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;margin-bottom:10px;transition:.15s}
+.history-item:hover{border-color:rgba(96,165,250,.2)}
+.history-score{text-align:center;min-width:60px}
+.history-score .num{font-size:22px;font-weight:700;font-family:var(--mono)}
+.history-bar{height:3px;border-radius:2px;margin:4px auto 0;width:48px;opacity:.5}
+.history-info{flex:1}
+.history-role{font-size:14px;font-weight:600;color:var(--text)}
+.history-meta{font-size:12px;color:var(--dim);margin-top:3px}
+
+/* ── Progress bar ── */
+.progress-bar{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin:10px 0}
+.progress-fill{height:100%;border-radius:3px;transition:width .8s ease}
+
+/* ── Spinner ── */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+.spinner-sm{width:14px;height:14px}
+
+/* ── Separator ── */
+hr{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+/* ── Link text ── */
+.link-text{background:none;border:none;color:var(--blue);cursor:pointer;font-size:13px;font-family:var(--font);text-decoration:underline}
+.switch-row{text-align:center;margin-top:16px;font-size:13px;color:var(--dim)}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes slideIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+.fade-up{animation:fadeUp .4s ease both}
+</style>
+</head>
+<body>
+
+<!-- ── App shell ─────────────────────────────────────────────────────────── -->
+<div id="app-shell" style="display:flex">
+  <button id="hamburger" onclick="toggleSidebar()">☰</button>
+  <div id="sidebar">
+    <div class="logo">
+      <div class="logo-title"><span>AI</span> Resume Analyzer</div>
+      <div class="logo-sub">ANALYZER v1.0</div>
+    </div>
+    <nav>
+      <button class="nav-btn active" data-page="analyze" onclick="gotoPage('analyze')">⚡ Analyze Resume</button>
+      <button class="nav-btn" data-page="dashboard" onclick="gotoPage('dashboard')">📊 Dashboard</button>
+      <button class="nav-btn" data-page="history" onclick="gotoPage('history')">🕐 History</button>
+      <button class="nav-btn" data-page="rank" onclick="gotoPage('rank')">🏆 Rank Resumes</button>
+    </nav>
+    <div class="user-area">
+      <div class="user-row">
+        <div class="avatar">AI</div>
+        <div><div class="user-name">Resume Analyzer</div><div class="user-email" id="api-url-label"></div></div>
+      </div>
+      <div style="font-size:10px;color:#1e293b;margin-top:8px;font-family:var(--mono)"></div>
+    </div>
+  </div>
+
+  <div id="main">
+    <!-- Analyze page -->
+    <div id="page-analyze" class="fade-up">
+      <div class="page-header"><div class="page-title">⚡ Analyze Resume</div><div class="page-sub">Upload your resume and paste a job description for AI-powered feedback</div></div>
+      <div id="analyze-form">
+        <div class="grid-2">
+          <div>
+            <div class="field"><label>Resume File</label>
+              <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleDrop(event)">
+                <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.txt" style="display:none" onchange="handleFileSelect(this)"/>
+                <div class="upload-icon" id="upload-icon">⬆️</div>
+                <div class="upload-text" id="upload-text">Drop your resume here</div>
+                <div class="upload-hint" id="upload-hint">PDF, PNG, JPG, TXT · max 10MB</div>
+              </div>
+            </div>
+            <div id="prev-resumes-wrap" style="display:none">
+              <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px">OR use a previously uploaded resume:</label>
+              <select id="prev-resumes-select" style="width:100%;padding:10px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font);font-size:13px;outline:none">
+                <option value="">— Select —</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="field"><label>Job Title (optional)</label><div class="input-wrap"><span class="icon">💼</span><input id="jd-title" type="text" placeholder="e.g. Senior ML Engineer"/></div></div>
+            <div class="field"><label>Company (optional)</label><div class="input-wrap"><span class="icon">🏢</span><input id="jd-company" type="text" placeholder="e.g. Google"/></div></div>
+            <div class="field"><label>Job Description *</label><textarea id="jd-text" placeholder="Paste the full job description here…" style="min-height:160px"></textarea><div style="font-size:11px;color:var(--dim);margin-top:4px" id="jd-char-count">0 characters</div></div>
+          </div>
+        </div>
+        <div id="analyze-alert"></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+          <button class="btn btn-primary" id="analyze-btn" onclick="doAnalyze()" disabled>⚡ Run Analysis</button>
+          <span style="font-size:12px;color:var(--dim)" id="analyze-hint">Upload a resume and paste a job description to continue</span>
+        </div>
+        <div id="analyze-progress" style="display:none;margin-top:20px">
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%;background:linear-gradient(90deg,#3b82f6,#6366f1)"></div></div>
+          <div style="font-size:13px;color:#93c5fd;margin-top:8px" id="progress-text">Starting…</div>
+        </div>
+      </div>
+      <div id="results-section" style="display:none"></div>
+    </div>
+
+    <!-- Dashboard page -->
+    <div id="page-dashboard" style="display:none" class="fade-up">
+      <div class="page-header"><div class="page-title">📊 Analytics Dashboard</div><div class="page-sub">Your analysis performance over time</div></div>
+      <div id="dashboard-content"></div>
+    </div>
+
+    <!-- History page -->
+    <div id="page-history" style="display:none" class="fade-up">
+      <div class="page-header"><div class="page-title">🕐 Analysis History</div><div class="page-sub">Your recent resume analyses</div></div>
+      <div id="history-content"></div>
+    </div>
+
+    <!-- Rank page -->
+    <div id="page-rank" style="display:none" class="fade-up">
+      <div class="page-header"><div class="page-title">🏆 Rank Resumes</div><div class="page-sub">Compare all your resumes against one job description using semantic search</div></div>
+      <div class="field" style="max-width:600px"><label>Job Description</label><textarea id="rank-jd" placeholder="Paste the job description to rank against…" style="min-height:130px"></textarea></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-primary" onclick="doRank()">🏆 Rank My Resumes</button>
+      </div>
+      <div id="rank-results" style="margin-top:24px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+// On Vercel the frontend and API share the same domain.
+// On localhost the API runs on :8000.
+const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? 'http://localhost:8000'
+  : '';
+
+let uploadedResumeId = null;
+let lastAnalysis = null;
+
+// ── Boot ─────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('api-url-label').textContent = API ? `API: ${API}` : 'same origin';
+  document.getElementById('jd-text').addEventListener('input', () => {
+    const len = document.getElementById('jd-text').value.length;
+    document.getElementById('jd-char-count').textContent = `${len} characters`;
+    checkAnalyzeReady();
+  });
+  loadPrevResumes();
+  gotoPage('analyze');
+});
+
+// ── API helpers ──────────────────────────────────────────────────────────────
+async function apiFetch(method, path, body=null, isFile=false) {
+  const headers = { 'Accept': 'application/json' };
+  const opts = { method, headers };
+  if (body && !isFile) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  if (isFile) opts.body = body;
+  try {
+    const res = await fetch(API + path, opts);
+    if (res.status === 204) return true;
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.detail || `HTTP ${res.status}`);
+    return json;
+  } catch(e) {
+    return { _error: e.message };
+  }
+}
+
+function isErr(r) { return !r || r._error; }
+function errMsg(r) { return r?._error || 'Unknown error'; }
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function gotoPage(name) {
+  ['analyze','dashboard','history','rank'].forEach(p => {
+    document.getElementById(`page-${p}`).style.display = p===name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.page===name);
+  });
+  if (name==='dashboard') loadDashboard();
+  if (name==='history')   loadHistory();
+  // close mobile sidebar
+  document.getElementById('sidebar').style.transform='translateX(-100%)';
+  setTimeout(()=>document.getElementById('sidebar').style.transform='',10);
+}
+
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const open = s.style.transform !== 'translateX(-100%)';
+  s.style.transform = open ? 'translateX(-100%)' : 'translateX(0)';
+}
+
+// ── Analyze page ──────────────────────────────────────────────────────────────
+async function loadPrevResumes() {
+  const list = await apiFetch('GET','/resumes');
+  if (!isErr(list) && list.length) {
+    const sel = document.getElementById('prev-resumes-select');
+    sel.innerHTML = '<option value="">— Select a previous resume —</option>';
+    list.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = `${r.filename} (${r.created_at.slice(0,10)})`;
+      sel.appendChild(opt);
+    });
+    document.getElementById('prev-resumes-wrap').style.display='block';
+    sel.onchange = () => { uploadedResumeId = sel.value || null; checkAnalyzeReady(); };
+  }
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) setFile(f);
+}
+
+function handleFileSelect(input) {
+  if (input.files[0]) setFile(input.files[0]);
+}
+
+function setFile(f) {
+  uploadedResumeId = null;
+  document.getElementById('upload-icon').textContent = '📄';
+  document.getElementById('upload-text').textContent = f.name;
+  document.getElementById('upload-hint').textContent = `${(f.size/1024).toFixed(0)} KB — click to replace`;
+  document.getElementById('upload-zone').classList.add('has-file');
+  document.getElementById('upload-zone')._file = f;
+  document.getElementById('prev-resumes-select').value = '';
+  checkAnalyzeReady();
+}
+
+function checkAnalyzeReady() {
+  const hasResume = uploadedResumeId || document.getElementById('upload-zone')._file;
+  const jd = document.getElementById('jd-text').value.trim();
+  const ready = hasResume && jd.length >= 50;
+  document.getElementById('analyze-btn').disabled = !ready;
+  document.getElementById('analyze-hint').textContent = ready
+    ? 'Ready to analyze!'
+    : (!hasResume ? 'Upload a resume to continue' : 'Paste a job description (50+ chars)');
+}
+
+function setProgress(pct, text) {
+  document.getElementById('analyze-progress').style.display = 'block';
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-text').textContent = text;
+}
+
+async function doAnalyze() {
+  const jd = document.getElementById('jd-text').value.trim();
+  const file = document.getElementById('upload-zone')._file;
+  document.getElementById('analyze-alert').innerHTML='';
+  document.getElementById('results-section').style.display='none';
+  document.getElementById('analyze-btn').disabled=true;
+
+  try {
+    // Step 1: upload file if needed
+    if (!uploadedResumeId && file) {
+      setProgress(15, '📤 Uploading resume…');
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(API+'/resumes/upload', { method:'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Upload failed');
+      uploadedResumeId = data.id;
+    }
+
+    // Step 2: save JD
+    setProgress(35, '💼 Saving job description…');
+    const jdRes = await apiFetch('POST','/jobs',{
+      title: document.getElementById('jd-title').value.trim()||null,
+      company: document.getElementById('jd-company').value.trim()||null,
+      text: jd
+    });
+    if (isErr(jdRes)) throw new Error(errMsg(jdRes));
+
+    // Step 3: run analysis
+    setProgress(60, '🧠 Computing similarity & extracting skills via GPT-4…');
+    const analysis = await apiFetch('POST','/analysis/compare',{
+      resume_id: uploadedResumeId,
+      jd_id: jdRes.id
+    });
+    if (isErr(analysis)) throw new Error(errMsg(analysis));
+
+    setProgress(100, '✅ Done!');
+    await sleep(300);
+    document.getElementById('analyze-progress').style.display='none';
+    lastAnalysis = analysis;
+    renderResults(analysis);
+
+  } catch(e) {
+    document.getElementById('analyze-progress').style.display='none';
+    document.getElementById('analyze-alert').innerHTML=`<div class="alert alert-error">❌ ${e.message}</div>`;
+  }
+  document.getElementById('analyze-btn').disabled=false;
+}
+
+function renderResults(a) {
+  const score = a.similarity_percentage||0;
+  const color = score>=80?'#34d399':score>=65?'#fbbf24':'#f87171';
+  const label = score>=85?'Excellent match':score>=75?'Strong match':score>=60?'Good match':'Needs improvement';
+  const missing = a.missing_skills||[];
+  const sugg = a.suggestions||{};
+
+  const chipsHtml = missing.map(s=>`<span class="chip chip-red">${s}</span>`).join('');
+  const skillsHtml = (sugg.skills_to_add||[]).map(s=>`<div style="padding:7px 0;border-bottom:1px solid var(--border);font-size:14px"><span style="color:var(--green);margin-right:8px">+</span>${s}</div>`).join('');
+  const expHtml = (sugg.experience_improvements||[]).map(t=>`<div class="sugg-item">💡 ${t}</div>`).join('');
+  const verbsHtml = (sugg.action_verbs||[]).map(v=>`<span class="chip chip-purple">${v}</span>`).join('');
+  const qHtml = (sugg.quantification_tips||[]).map(t=>`<div style="display:flex;gap:10px;margin-bottom:10px;font-size:13px;color:#94a3b8;line-height:1.6"><span>📊</span><span>${t}</span></div>`).join('');
+  const summaryHtml = sugg.overall_summary ? `<div class="alert alert-info">💬 ${sugg.overall_summary}</div>` : '';
+
+  const alertColor = score>=85?'alert-success':score>=75?'alert-info':score>=60?'alert-warn':'alert-error';
+  const alertIcon  = score>=85?'🌟':score>=75?'✅':score>=60?'⚠️':'❌';
+
+  const html = `
+  <hr/>
+  <div class="page-header"><div class="page-title">📊 Analysis Results</div></div>
+  <div class="score-wrap">
+    <div class="score-arc-container">
+      <svg id="score-arc-svg" width="160" height="160">
+        <defs><linearGradient id="ag" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${color}" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="${color}"/>
+        </linearGradient></defs>
+        <circle class="track" cx="80" cy="80" r="58"/>
+        <circle class="fill" id="arc-fill" cx="80" cy="80" r="58"
+          stroke="url(#ag)" stroke-dasharray="${2*Math.PI*58*0.75} ${2*Math.PI*58*0.25}"
+          stroke-dashoffset="${2*Math.PI*58*0.75}"
+          style="transform:rotate(135deg);transform-origin:80px 80px"/>
+        <text x="80" y="76" text-anchor="middle" fill="${color}" font-size="28" font-weight="700" font-family="'DM Mono',monospace" id="arc-num">0</text>
+        <text x="80" y="96" text-anchor="middle" fill="#64748b" font-size="11" font-family="'DM Sans',sans-serif">MATCH %</text>
+      </svg>
+    </div>
+    <div class="grid-3" style="flex:1">
+      <div class="stat-card"><div class="stat-label">Match Score</div><div class="stat-value" style="color:${color}">${score}%</div><div class="stat-sub">${label}</div></div>
+      <div class="stat-card"><div class="stat-label">Missing Skills</div><div class="stat-value" style="color:#fbbf24">${missing.length}</div><div class="stat-sub">gaps found</div></div>
+      <div class="stat-card"><div class="stat-label">Processing</div><div class="stat-value" style="color:#a78bfa">${((a.processing_time_ms||0)/1000).toFixed(1)}s</div><div class="stat-sub">GPT-4</div></div>
+    </div>
+  </div>
+
+  <div class="progress-bar"><div class="progress-fill" style="width:${score}%;background:${color}"></div></div>
+  <div class="alert ${alertColor}" style="margin-top:12px">${alertIcon} <strong>${label} (${score}%)</strong></div>
+
+  ${missing.length ? `<div style="margin:20px 0"><div style="font-size:12px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">🎯 Missing Skills</div><div class="chips">${chipsHtml}</div></div>` : ''}
+
+  ${Object.keys(sugg).length ? `
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:20px">
+    <div class="sugg-tabs">
+      <button class="sugg-tab active" onclick="switchSuggTab(0)">🛠 Skills</button>
+      <button class="sugg-tab" onclick="switchSuggTab(1)">📝 Experience</button>
+      <button class="sugg-tab" onclick="switchSuggTab(2)">💪 Verbs</button>
+      <button class="sugg-tab" onclick="switchSuggTab(3)">📈 Quantify</button>
+      <button class="sugg-tab" onclick="switchSuggTab(4)">📋 Summary</button>
+    </div>
+    <div style="padding:4px 20px 20px">
+      <div class="sugg-panel active" id="sp-0">${skillsHtml||'<p style="color:var(--muted)">No additional skills identified.</p>'}</div>
+      <div class="sugg-panel" id="sp-1">${expHtml||'<p style="color:var(--muted)">No specific improvements identified.</p>'}</div>
+      <div class="sugg-panel" id="sp-2"><div class="chips">${verbsHtml}</div></div>
+      <div class="sugg-panel" id="sp-3">${qHtml||'<p style="color:var(--muted)">No quantification tips available.</p>'}</div>
+      <div class="sugg-panel" id="sp-4">${summaryHtml}</div>
+    </div>
+  </div>` : ''}
+
+  <div id="feedback-wrap" style="margin-top:20px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <span style="font-size:13px;color:var(--muted)">Rate these suggestions:</span>
+      <div id="star-row">${[1,2,3,4,5].map(n=>`<button onclick="setRating(${n})" style="font-size:22px;background:none;border:none;cursor:pointer;opacity:.3;transition:.15s" id="star-${n}">⭐</button>`).join('')}</div>
+      <button class="btn btn-ghost" style="padding:7px 14px;font-size:13px" onclick="submitFeedback('${a.id}')">Submit</button>
+    </div>
+  </div>
+
+  <div style="margin-top:16px">
+    <button class="btn btn-ghost" onclick="newAnalysis()">← New Analysis</button>
+  </div>`;
+
+  const sec = document.getElementById('results-section');
+  sec.innerHTML = html;
+  sec.style.display = 'block';
+  animateArc(score, color);
+}
+
+function animateArc(target, color) {
+  let current = 0;
+  const r = 58, total = 2*Math.PI*r;
+  const arc = document.getElementById('arc-fill');
+  const num = document.getElementById('arc-num');
+  if (!arc) return;
+  const step = () => {
+    current = Math.min(current + 1.5, target);
+    const offset = total*0.75*(1 - current/100);
+    arc.style.strokeDashoffset = offset;
+    num.textContent = Math.round(current);
+    if (current < target) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+let currentRating = 0;
+function setRating(n) {
+  currentRating = n;
+  for(let i=1;i<=5;i++) {
+    const s = document.getElementById(`star-${i}`);
+    if(s) s.style.opacity = i<=n ? '1' : '.3';
+  }
+}
+
+async function submitFeedback(analysisId) {
+  if (!currentRating) { alert('Please select a star rating first'); return; }
+  await apiFetch('POST','/analysis/feedback',{analysis_id:analysisId,rating:currentRating});
+  document.getElementById('feedback-wrap').innerHTML=`<div class="alert alert-success">✅ Thanks for your feedback!</div>`;
+}
+
+function switchSuggTab(idx) {
+  document.querySelectorAll('.sugg-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  document.querySelectorAll('.sugg-panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+}
+
+function newAnalysis() {
+  document.getElementById('results-section').style.display='none';
+  document.getElementById('upload-zone')._file = null;
+  document.getElementById('upload-icon').textContent='⬆️';
+  document.getElementById('upload-text').textContent='Drop your resume here';
+  document.getElementById('upload-hint').textContent='PDF, PNG, JPG, TXT · max 10MB';
+  document.getElementById('upload-zone').classList.remove('has-file');
+  document.getElementById('jd-text').value='';
+  document.getElementById('jd-title').value='';
+  document.getElementById('jd-company').value='';
+  uploadedResumeId=null; lastAnalysis=null;
+  checkAnalyzeReady();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const c = document.getElementById('dashboard-content');
+  c.innerHTML='<div style="color:var(--muted);font-size:14px">Loading…</div>';
+  const data = await apiFetch('GET','/analysis/analytics/summary');
+  if (isErr(data)||!data.total_analyses) {
+    c.innerHTML='<div class="alert alert-info">📭 No analyses yet. Run your first analysis to see stats here!</div>'; return;
+  }
+  const skillBars = (data.top_missing_skills||[]).slice(0,8).map(s=>{
+    const max = data.top_missing_skills[0]?.count||1;
+    const pct = Math.round((s.count/max)*100);
+    return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <div style="width:110px;font-size:13px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.skill}</div>
+      <div style="flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px">
+        <div style="height:100%;border-radius:3px;width:${pct}%;background:linear-gradient(90deg,#6366f1,#818cf8)"></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);width:20px;font-family:var(--mono)">${s.count}</div>
+    </div>`;
+  }).join('');
+
+  c.innerHTML=`
+  <div class="grid-3" style="margin-bottom:24px">
+    <div class="stat-card"><div class="stat-label">📝 Total Analyses</div><div class="stat-value" style="color:var(--blue)">${data.total_analyses}</div></div>
+    <div class="stat-card"><div class="stat-label">📈 Avg Match Score</div><div class="stat-value" style="color:var(--green)">${data.average_similarity.toFixed(1)}%</div></div>
+    <div class="stat-card"><div class="stat-label">🎯 Skill Gaps Tracked</div><div class="stat-value" style="color:var(--yellow)">${data.top_missing_skills.length}</div></div>
+  </div>
+  ${skillBars ? `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px">
+    <div style="font-size:12px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:16px">🎯 Most Common Missing Skills</div>
+    ${skillBars}
+  </div>` : ''}`;
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+async function loadHistory() {
+  const c = document.getElementById('history-content');
+  c.innerHTML='<div style="color:var(--muted)">Loading…</div>';
+  const list = await apiFetch('GET','/analysis/history?limit=20');
+  if (isErr(list)||!list.length) {
+    c.innerHTML='<div class="alert alert-info">📭 No analysis history yet.</div>'; return;
+  }
+  c.innerHTML = list.map(item=>{
+    const score = item.similarity_percentage||0;
+    const color = score>=80?'#34d399':score>=65?'#fbbf24':'#f87171';
+    const icon  = score>=80?'🟢':score>=65?'🟡':'🔴';
+    const date  = (item.created_at||'').slice(0,10);
+    const missing = item.missing_skills||[];
+    return `<div class="history-item">
+      <div class="history-score">
+        <div class="num" style="color:${color}">${score}%</div>
+        <div class="history-bar" style="background:${color}"></div>
+      </div>
+      <div class="history-info">
+        <div class="history-role">${icon} Analysis — ${date}</div>
+        <div class="history-meta">${missing.length} missing skills${missing.length?': '+missing.slice(0,4).join(', ')+(missing.length>4?'…':''):''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Rank ──────────────────────────────────────────────────────────────────────
+async function doRank() {
+  const jd = document.getElementById('rank-jd').value.trim();
+  const c  = document.getElementById('rank-results');
+
+  if (!jd) {
+    c.innerHTML = '<div class="alert alert-error">❌ Please paste a job description.</div>';
+    return;
+  }
+  if (jd.length < 50) {
+    c.innerHTML = `<div class="alert alert-error">❌ Job description too short (${jd.length}/50 chars minimum). Paste the full job posting for accurate ranking.</div>`;
+    return;
+  }
+
+  c.innerHTML = '<div style="color:var(--muted)">Ranking resumes…</div>';
+
+  try {
+    const jdRes = await apiFetch('POST', '/jobs', { text: jd });
+    if (isErr(jdRes)) {
+      c.innerHTML = `<div class="alert alert-error">❌ ${errMsg(jdRes)}</div>`;
+      return;
+    }
+
+    const res  = await fetch(`${API}/analysis/rank?jd_id=${jdRes.id}&limit=10`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      c.innerHTML = `<div class="alert alert-error">❌ ${data.detail || 'Ranking failed'}</div>`;
+      return;
+    }
+
+    if (!data.ranked_resumes || data.ranked_resumes.length === 0) {
+      c.innerHTML = '<div class="alert alert-info">📭 No ranked resumes yet. Run at least one analysis first — that saves the embeddings needed for ranking.</div>';
+      return;
+    }
+
+    const medals = ['🥇','🥈','🥉'];
+    c.innerHTML =
+      `<div style="font-size:13px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">${data.total_compared} resumes ranked</div>`
+      + data.ranked_resumes.map((r, i) => {
+          const score = r.similarity_percentage || 0;
+          const color = score >= 80 ? '#34d399' : score >= 65 ? '#fbbf24' : '#f87171';
+          return `<div class="history-item">
+            <div style="font-size:22px;min-width:32px">${medals[i] || `#${i+1}`}</div>
+            <div style="flex:1;font-size:14px;color:var(--text)">${r.filename || 'Resume'}</div>
+            <div style="font-family:var(--mono);font-size:15px;font-weight:700;color:${color}">${score}%</div>
+            <div style="width:80px;height:5px;background:rgba(255,255,255,.05);border-radius:3px;margin-left:10px">
+              <div style="height:100%;border-radius:3px;width:${score}%;background:${color};opacity:.7"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+  } catch (e) {
+    c.innerHTML = `<div class="alert alert-error">❌ Ranking failed: ${e.message}. Check your connection and try again.</div>`;
+  }
+}
+
+// ── Util ──────────────────────────────────────────────────────────────────────
+function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+</script>
+</body>
+</html>
